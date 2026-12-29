@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Gzip vs. Brotli in Go — Benchmark Summary Card</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1200px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    width: 1200px;
+    padding: 36px 40px 28px 40px;
+    background: #FFFFFF;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 22px;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #2563EB;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: #0F172A;
+  }
+  .desc {
+    margin-top: 6px;
+    font-size: 14px;
+    color: #475569;
+  }
+  .env-badge {
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .kpi-accent-green { border-top: 3px solid #10B981; }
+  .kpi-accent-orange { border-top: 3px solid #EA580C; }
+  .kpi-accent-blue { border-top: 3px solid #2563EB; }
+  .kpi-accent-slate { border-top: 3px solid #0F172A; }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748B;
+    margin-bottom: 5px;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+  }
+  .kpi-sub {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: #475569;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  thead th {
+    background: #0F172A;
+    color: #F8FAFC;
+    font-weight: 700;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid #1E293B;
+  }
+  thead th.num { text-align: right; }
+  tbody td {
+    padding: 6.5px 10px;
+    border-bottom: 1px solid #E2E8F0;
+    color: #1E293B;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(even) { background: #F8FAFC; }
+  tbody tr.row-sweet { background: #ECFDF5 !important; }
+  tbody tr.row-slow { background: #FFF7ED !important; }
+  td.num { text-align: right; font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; }
+  td.mono { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  td.bold { font-weight: 700; }
+  .pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .pill-small { background: #E0F2FE; color: #0369A1; }
+  .pill-large { background: #E2E8F0; color: #0F172A; }
+  .tag-sweet {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #10B981;
+    color: #FFFFFF;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+  .tag-slow {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #EA580C;
+    color: #FFFFFF;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+  .footer {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #64748B;
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+</style>
+</head>
+<body>
+<div class="card" id="capture">
+  <div class="top-bar">
+    <div>
+      <div class="eyebrow">Go Streaming Compression Benchmark</div>
+      <h1>Gzip vs. Brotli for Real-Time JSON Payloads</h1>
+      <div class="desc">Small tick (201 B) vs. large order book snapshot (28,509 B) — reused writers, single core (GOMAXPROCS=1)</div>
+    </div>
+    <div class="env-badge">
+      CPU: Intel(R) Xeon(R) CPU E3-1240 v5 @ 3.50GHz<br />
+      OS: Fedora Linux 44 (Workstation Edition) (amd64)<br />
+      Go: go1.26.11-X:nodwarf5 | github.com/andybalholm/brotli v1.3.0
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi kpi-accent-green">
+      <div class="kpi-label">gzip-1 on Large JSON</div>
+      <div class="kpi-value">88.92%</div>
+      <div class="kpi-sub">127.98 µs p95 | 10,762.4 msg/s</div>
+    </div>
+    <div class="kpi kpi-accent-blue">
+      <div class="kpi-label">brotli-6 vs. gzip-1</div>
+      <div class="kpi-value">+2.70 pp</div>
+      <div class="kpi-sub">for 7.0× higher p95 (900.50 µs)</div>
+    </div>
+    <div class="kpi kpi-accent-orange">
+      <div class="kpi-label">brotli-11 Cost vs. gzip-1</div>
+      <div class="kpi-value">519× p95</div>
+      <div class="kpi-sub">only +3.95 pp reduction (699× lower msg/s)</div>
+    </div>
+    <div class="kpi kpi-accent-slate">
+      <div class="kpi-label">Monthly Egress Saved</div>
+      <div class="kpi-value">88.92%</div>
+      <div class="kpi-sub">245,566.08 GB vs 2,216,859.84 GB (gzip-1)</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Payload</th>
+        <th>Algorithm</th>
+        <th class="num">N</th>
+        <th class="num">Orig (B)</th>
+        <th class="num">Comp (B)</th>
+        <th class="num">Reduct (%)</th>
+        <th class="num">p50 <span style="text-transform:none">(µs)</span></th>
+        <th class="num">p95 <span style="text-transform:none">(µs)</span></th>
+        <th class="num">p99 <span style="text-transform:none">(µs)</span></th>
+        <th class="num">msg/s (1c)</th>
+        <th class="num">GB/mo*</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#64748B">none</td>
+              <td class="num">50,000</td>
+              <td class="num">201</td>
+              <td class="num">201</td>
+              <td class="num bold">0.00%</td>
+              <td class="num">0.06</td>
+              <td class="num bold">0.06</td>
+              <td class="num">0.08</td>
+              <td class="num">9,781,345.8</td>
+              <td class="num">15,629.76</td>
+            </tr><tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#2563EB">gzip-1</td>
+              <td class="num">5,000</td>
+              <td class="num">201</td>
+              <td class="num">181</td>
+              <td class="num bold">9.95%</td>
+              <td class="num">8.06</td>
+              <td class="num bold">18.67</td>
+              <td class="num">29.95</td>
+              <td class="num">95,613.2</td>
+              <td class="num">14,074.56</td>
+            </tr><tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#2563EB">gzip-4</td>
+              <td class="num">5,000</td>
+              <td class="num">201</td>
+              <td class="num">180</td>
+              <td class="num bold">10.45%</td>
+              <td class="num">21.93</td>
+              <td class="num bold">39.33</td>
+              <td class="num">61.91</td>
+              <td class="num">38,476.1</td>
+              <td class="num">13,996.80</td>
+            </tr><tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#2563EB">gzip-9</td>
+              <td class="num">5,000</td>
+              <td class="num">201</td>
+              <td class="num">180</td>
+              <td class="num bold">10.45%</td>
+              <td class="num">21.96</td>
+              <td class="num bold">37.05</td>
+              <td class="num">52.71</td>
+              <td class="num">41,753.1</td>
+              <td class="num">13,996.80</td>
+            </tr><tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-1</td>
+              <td class="num">5,000</td>
+              <td class="num">201</td>
+              <td class="num">181</td>
+              <td class="num bold">9.95%</td>
+              <td class="num">7.44</td>
+              <td class="num bold">10.09</td>
+              <td class="num">22.48</td>
+              <td class="num">123,622.4</td>
+              <td class="num">14,074.56</td>
+            </tr><tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-4</td>
+              <td class="num">5,000</td>
+              <td class="num">201</td>
+              <td class="num">147</td>
+              <td class="num bold">26.87%</td>
+              <td class="num">22.62</td>
+              <td class="num bold">41.54</td>
+              <td class="num">58.54</td>
+              <td class="num">39,304.4</td>
+              <td class="num">11,430.72</td>
+            </tr><tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-6</td>
+              <td class="num">2,000</td>
+              <td class="num">201</td>
+              <td class="num">143</td>
+              <td class="num bold">28.86%</td>
+              <td class="num">22.12</td>
+              <td class="num bold">36.86</td>
+              <td class="num">52.71</td>
+              <td class="num">41,840.4</td>
+              <td class="num">11,119.68</td>
+            </tr><tr class="">
+              <td><span class="pill pill-small">small</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-11</td>
+              <td class="num">200</td>
+              <td class="num">201</td>
+              <td class="num">135</td>
+              <td class="num bold">32.84%</td>
+              <td class="num">1,128.81</td>
+              <td class="num bold">1,361.28</td>
+              <td class="num">1,592.79</td>
+              <td class="num">862.7</td>
+              <td class="num">10,497.60</td>
+            </tr><tr class="">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#64748B">none</td>
+              <td class="num">20,000</td>
+              <td class="num">28,509</td>
+              <td class="num">28,509</td>
+              <td class="num bold">0.00%</td>
+              <td class="num">0.64</td>
+              <td class="num bold">0.70</td>
+              <td class="num">0.89</td>
+              <td class="num">1,349,446.5</td>
+              <td class="num">2,216,859.84</td>
+            </tr><tr class="row-sweet">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#2563EB">gzip-1 <span class="tag-sweet">sweet spot</span></td>
+              <td class="num">1,000</td>
+              <td class="num">28,509</td>
+              <td class="num">3,158</td>
+              <td class="num bold">88.92%</td>
+              <td class="num">85.65</td>
+              <td class="num bold">127.98</td>
+              <td class="num">163.63</td>
+              <td class="num">10,762.4</td>
+              <td class="num">245,566.08</td>
+            </tr><tr class="">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#2563EB">gzip-4</td>
+              <td class="num">1,000</td>
+              <td class="num">28,509</td>
+              <td class="num">2,921</td>
+              <td class="num bold">89.75%</td>
+              <td class="num">165.71</td>
+              <td class="num bold">215.32</td>
+              <td class="num">278.42</td>
+              <td class="num">5,771.1</td>
+              <td class="num">227,136.96</td>
+            </tr><tr class="">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#2563EB">gzip-9</td>
+              <td class="num">1,000</td>
+              <td class="num">28,509</td>
+              <td class="num">2,527</td>
+              <td class="num bold">91.14%</td>
+              <td class="num">1,125.00</td>
+              <td class="num bold">1,361.87</td>
+              <td class="num">1,470.52</td>
+              <td class="num">855.6</td>
+              <td class="num">196,499.52</td>
+            </tr><tr class="">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-1</td>
+              <td class="num">1,000</td>
+              <td class="num">28,509</td>
+              <td class="num">3,227</td>
+              <td class="num bold">88.68%</td>
+              <td class="num">86.21</td>
+              <td class="num bold">175.89</td>
+              <td class="num">197.48</td>
+              <td class="num">9,160.7</td>
+              <td class="num">250,931.52</td>
+            </tr><tr class="">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-4</td>
+              <td class="num">500</td>
+              <td class="num">28,509</td>
+              <td class="num">2,646</td>
+              <td class="num bold">90.72%</td>
+              <td class="num">356.80</td>
+              <td class="num bold">607.90</td>
+              <td class="num">628.63</td>
+              <td class="num">2,601.3</td>
+              <td class="num">205,752.96</td>
+            </tr><tr class="">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-6</td>
+              <td class="num">250</td>
+              <td class="num">28,509</td>
+              <td class="num">2,390</td>
+              <td class="num bold">91.62%</td>
+              <td class="num">565.99</td>
+              <td class="num bold">900.50</td>
+              <td class="num">1,045.71</td>
+              <td class="num">1,622.7</td>
+              <td class="num">185,846.40</td>
+            </tr><tr class="row-slow">
+              <td><span class="pill pill-large">large</span></td>
+              <td class="mono bold" style="color:#EA580C">brotli-11 <span class="tag-slow">max</span></td>
+              <td class="num">30</td>
+              <td class="num">28,509</td>
+              <td class="num">2,032</td>
+              <td class="num bold">92.87%</td>
+              <td class="num">64,757.29</td>
+              <td class="num bold">66,408.78</td>
+              <td class="num">66,690.82</td>
+              <td class="num">15.4</td>
+              <td class="num">158,008.32</td>
+            </tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <span>*Egress formula: compressed_bytes * 30,000 msg/cycle * 1 cycle/s * 2,592,000 s/month / 1,000,000,000</span>
+    <span>github.com/Otavio-Emanoel/go-brotli-vs-gzip-bench</span>
+  </div>
+</div>
+</body>
+</html>
