@@ -43,7 +43,7 @@ Para evitar ruído de alocação de memória e *garbage collection*, o loop de m
 compressed_bytes * 30,000 msg/cycle * 1 cycle/s * 2,592,000 s/month / 1,000,000,000
 ```
 
-Ou seja, 30.000 mensagens por ciclo, a 1 ciclo por segundo, durante 30 dias (`77.760.000.000` mensagens/mês).
+Ou seja, 30.000 mensagens por ciclo, a 1 ciclo por segundo, durante 30 dias (`77.760.000.000` mensagens/mês). Aplicar essa taxa diretamente a snapshots `large` gera um teto ilustrativo (~2,2 PB/mês sem compressão); em tráfego real, a maior parte das 30.000 msg/s costuma ser de ticks/deltas pequenos e apenas uma fração corresponde a snapshots completos.
 
 ---
 
@@ -126,7 +126,7 @@ Com base nos dados medidos:
 1. **Comece em `gzip-1` (ou `gzip-2` se quiser testar).** Ele captura `88.92%` de redução no payload `large` com `127.98 µs` de p95 e `10762.4` msg/s por core. Em geral, só considere `brotli-4`/`brotli-6` se o custo de egress por GB for muito maior do que o custo de CPU adicional.
 2. **Fuja de `gzip-9` e `brotli-11` no caminho quente.** Eles pertencem a pré-compressão de assets estáticos, não a streaming de alta frequência.
 3. **Defina um *threshold* mínimo de payload.** Não comprima eventos de ~200 bytes um a um. Se quiser comprimir mensagens pequenas, agrupe-as em *batches* (onde as chaves repetidas voltarem a render ~90% de redução) ou deixe passar sem compressão.
-4. **Reutilize writers e buffers (`Reset`).** Criar um novo `gzip.Writer` ou `brotli.Writer` por mensagem transforma um problema de compressão em um problema de alocação de memória e pressão de GC.
+4. **Reutilize writers e buffers (`Reset`), mas controle o uso de memória.** Criar um novo `gzip.Writer` ou `brotli.Writer` por mensagem transforma um problema de compressão em um problema de alocação de memória e pressão de GC. Por outro lado, manter um writer dedicado preso a cada conexão WebSocket aberta também consome memória relevante por conexão (especialmente no Brotli, cujo estado interno é maior) — em servidores com alta concorrência, prefira compartilhar instâncias via `sync.Pool` ou um pool limitado.
 5. **Olhe além de Gzip e Brotli quando o gargalo crescer.** Se CPU e banda continuarem apertando, vale avaliar **Zstandard (`zstd`)** — que costuma equilibrar melhor velocidade e taxa em streaming — ou abandonar JSON no fio em favor de formatos binários com schema como **Protobuf** ou **MessagePack**, que já eliminam as chaves repetidas antes mesmo da compressão.
 
 ---

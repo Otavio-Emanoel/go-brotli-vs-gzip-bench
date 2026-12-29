@@ -43,7 +43,7 @@ To measure realistic compression cost rather than allocator and GC overhead, the
 compressed_bytes * 30,000 msg/cycle * 1 cycle/s * 2,592,000 s/month / 1,000,000,000
 ```
 
-That represents 30,000 messages per cycle, at 1 cycle per second, over 30 days (`77,760,000,000` messages/month).
+That represents 30,000 messages per cycle, at 1 cycle per second, over 30 days (`77,760,000,000` messages/month). Applying that rate directly to `large` snapshots gives an illustrative upper-bound ceiling (~2.2 PB/month uncompressed); in real production traffic, most of the 30k msg/s consists of small ticks/deltas and only a fraction are full snapshots.
 
 ---
 
@@ -124,7 +124,7 @@ For even shorter messages (under ~100–120 bytes) or higher-entropy data, heade
 1. **Start at `gzip-1`.** It captures `88.92%` reduction on the `large` JSON payload at `127.98 µs` p95 and `10762.4` msg/s per core. Only consider `brotli-4`/`brotli-6` when egress per GB outweighs the extra CPU bill.
 2. **Keep `gzip-9` and `brotli-11` off the hot path.** Max compression levels belong in offline build pipelines for static assets, not real-time streaming.
 3. **Set a minimum payload threshold.** Avoid compressing standalone ~200-byte events. Either send them uncompressed or batch multiple events together so repeated keys compress back toward ~90%.
-4. **Reuse writers and buffers (`Reset`).** Allocating a new `gzip.Writer` or `brotli.Writer` per message turns a compression workload into a GC pressure problem.
+4. **Reuse writers and buffers (`Reset`), with an eye on memory.** Allocating a new `gzip.Writer` or `brotli.Writer` per message turns a compression workload into a GC pressure problem. At the same time, pinning a dedicated writer to every open WebSocket connection adds meaningful memory overhead (especially with Brotli's larger internal state) — on high-concurrency servers, share writers through a `sync.Pool` or bounded pool instead.
 5. **Know when to step past Gzip and Brotli.** If both CPU and egress stay tight, benchmark **Zstandard (`zstd`)** for a stronger speed-to-ratio curve in streaming workloads, or drop JSON on the wire in favor of schema-driven binary formats like **Protobuf** or **MessagePack** to eliminate repeated keys before compressing at all.
 
 ---

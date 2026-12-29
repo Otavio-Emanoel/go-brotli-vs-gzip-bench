@@ -166,7 +166,7 @@ def render_size_vs_latency_large(data: dict[str, Any]) -> str:
     plot_h = svg_h - pad_t - pad_b
 
     # Log10 X scale for p95 latency (us)
-    min_x = 80.0
+    min_x = 60.0
     max_x = 120_000.0
     log_min, log_max = math.log10(min_x), math.log10(max_x)
 
@@ -182,11 +182,11 @@ def render_size_vs_latency_large(data: dict[str, Any]) -> str:
 
     svg_parts: list[str] = []
 
-    # Sweet spot highlight box: p95 <= 300 us and reduction >= 88.0%
-    ss_x1 = x_pos(90)
-    ss_x2 = x_pos(300)
+    # Sweet spot highlight box: comfortably encloses gzip-1, gzip-4, and brotli-1 with label room
+    ss_x1 = x_pos(68)
+    ss_x2 = x_pos(330)
     ss_y1 = y_pos(91.0)
-    ss_y2 = y_pos(88.0)
+    ss_y2 = y_pos(87.9)
     svg_parts.append(
         f'<rect x="{ss_x1:.1f}" y="{ss_y1:.1f}" width="{ss_x2 - ss_x1:.1f}" height="{ss_y2 - ss_y1:.1f}" '
         f'rx="8" fill="{COLORS["sweet_bg"]}" stroke="{COLORS["sweet_border"]}" stroke-width="1.5" stroke-dasharray="5,4" />'
@@ -260,16 +260,16 @@ def render_size_vs_latency_large(data: dict[str, Any]) -> str:
 
     # Carefully tuned label offsets to guarantee zero overlap with curves or borders
     offsets: dict[str, tuple[float, float, str]] = {
-        "gzip-1":    (0, -28, "middle"),
-        "gzip-4":    (-14, -18, "end"),
-        "gzip-9":    (14, 18, "start"),
-        "brotli-1":  (14, 18, "start"),
-        "brotli-4":  (-14, -16, "end"),
-        "brotli-6":  (-14, -16, "end"),
-        "brotli-11": (0, 24, "end"),
+        "gzip-1":    (-10, 14, "end"),
+        "brotli-1":  (12, 14, "start"),
+        "gzip-4":    (-10, -36, "end"),
+        "brotli-4":  (-12, -32, "end"),
+        "brotli-6":  (-14, -26, "end"),
+        "gzip-9":    (14, 14, "start"),
+        "brotli-11": (0, 20, "end"),
     }
 
-    # Draw points and callouts with white halo for crisp readability
+    # Draw points and compact 3-line stacked callouts with white halo for crisp readability
     for r in gzip_pts + brotli_pts:
         color = COLORS[r["algorithm"]]
         xp = x_pos(r["p95_us"])
@@ -292,9 +292,14 @@ def render_size_vs_latency_large(data: dict[str, Any]) -> str:
             f'font-size="12.5" font-weight="700" fill="{color}" {halo}>{html.escape(r["label"])}</text>'
         )
         svg_parts.append(
-            f'<text x="{tx:.1f}" y="{ty + 15:.1f}" text-anchor="{anchor}" '
+            f'<text x="{tx:.1f}" y="{ty + 14:.1f}" text-anchor="{anchor}" '
             f'font-size="11" fill="{COLORS["muted"]}" font-family="{MONO_STACK}" {halo}>'
-            f'{r["reduction_pct"]:.2f}% | {p95_str}</text>'
+            f'{r["reduction_pct"]:.2f}%</text>'
+        )
+        svg_parts.append(
+            f'<text x="{tx:.1f}" y="{ty + 27:.1f}" text-anchor="{anchor}" '
+            f'font-size="10.5" fill="{COLORS["subtle"]}" font-family="{MONO_STACK}" {halo}>'
+            f'{p95_str}</text>'
         )
 
     # Annotation highlighting diminishing returns from brotli-6 to brotli-11
